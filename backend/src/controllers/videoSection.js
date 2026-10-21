@@ -16,23 +16,21 @@ const generateUploadSignature = async (req, res) => {
     const { problemId } = req.params;
     
     const userId = req.result._id;
-    // Verify problem exists
     const problem = await Problem.findById(problemId);
     if (!problem) {
       return res.status(404).json({ error: 'Problem not found' });
     }
 
-    // Generate unique public_id for the video
+    // Generating unique public_id for the video
     const timestamp = Math.round(new Date().getTime() / 1000);
     const publicId = `leetcode-solutions/${problemId}/${userId}_${timestamp}`;
     
-    // Upload parameters
     const uploadParams = {
       timestamp: timestamp,
       public_id: publicId,
     };
 
-    // Generate signature
+    // Generating signature
     const signature = cloudinary.utils.api_sign_request(
       uploadParams,
       process.env.CLOUDINARY_API_SECRET
@@ -86,20 +84,10 @@ const saveVideoMetadata = async (req, res) => {
       return res.status(409).json({ error: 'Video already exists' });
     }
 
-    // const thumbnailUrl = cloudinary.url(cloudinaryResource.public_id, {
-    // resource_type: 'image',  
-    // transformation: [
-    // { width: 400, height: 225, crop: 'fill' },
-    // { quality: 'auto' },
-    // { start_offset: 'auto' }  
-    // ],
-    // format: 'jpg'
-    // });
 
     const thumbnailUrl = cloudinary.image(cloudinaryResource.public_id,{resource_type: "video"})
 
-// https://cloudinary.com/documentation/video_effects_and_enhancements#video_thumbnails
-    // Create video solution record
+
     const videoSolution = await SolutionVideo.create({
       problemId,
       userId,

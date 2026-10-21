@@ -11,7 +11,6 @@ const aiRouter = require("./routes/aiChatting")
 const videoRouter = require("./routes/videoCreator");
 const cors = require('cors')
 
-// console.log("Hello")
 
 app.use(cors({
     origin: 'http://localhost:5173',

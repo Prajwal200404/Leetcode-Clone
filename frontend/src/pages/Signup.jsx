@@ -6,8 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, NavLink } from 'react-router';
 import { registerUser } from '../authSlice';
 
-// Must match the backend's validator.isStrongPassword rule: min 8 chars,
-// at least 1 lowercase, 1 uppercase, 1 number, and 1 symbol.
+
 const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 const signupSchema = z.object({
