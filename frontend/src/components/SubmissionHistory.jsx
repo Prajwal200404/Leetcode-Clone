@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axiosClient from '../utils/axiosClient';
+import { getUserErrorMessage } from '../utils/errorMessage';
 
 const SubmissionHistory = ({ problemId }) => {
   const [submissions, setSubmissions] = useState([]);
@@ -15,7 +16,7 @@ const SubmissionHistory = ({ problemId }) => {
         setSubmissions(response.data);
         setError(null);
       } catch (err) {
-        setError('Failed to fetch submission history');
+        setError(getUserErrorMessage(err, 'default'));
         console.error(err);
       } finally {
         setLoading(false);
@@ -156,7 +157,7 @@ const SubmissionHistory = ({ problemId }) => {
               {selectedSubmission.errorMessage && (
                 <div className="alert alert-error mt-2">
                   <div>
-                    <span>{selectedSubmission.errorMessage}</span>
+                    <span>{getUserErrorMessage(selectedSubmission.errorMessage, 'submit')}</span>
                   </div>
                 </div>
               )}

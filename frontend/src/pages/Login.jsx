@@ -2,9 +2,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, NavLink } from 'react-router'; 
+import { useNavigate } from 'react-router';
 import { loginUser } from "../authSlice";
 import { useEffect, useState } from 'react';
+import AuthLayout from '../components/AuthLayout';
 
 
 const loginSchema = z.object({
@@ -34,26 +35,23 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-base-200"> {/* Added bg for contrast */}
-      <div className="card w-96 bg-base-100 shadow-xl">
-        <div className="card-body">
-          <h2 className="card-title justify-center text-3xl mb-6">Leetcode</h2> {/* Added mb-6 */}
-
+    <AuthLayout mode="login">
           {error && (
-            <div className="alert alert-error text-sm mb-4">
+            <div role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="form-control"> {/* Removed mt-4 from first form-control for tighter spacing to title or global error */}
-              <label className="label"> {/* Removed mb-1, default spacing should be fine */}
-                <span className="label-text">Email</span>
+          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+            <div className="form-control">
+              <label className="mb-2 block text-sm font-medium text-zinc-200">
+                Email address
               </label>
               <input
                 type="email"
-                placeholder="john@example.com"
-                className={`input input-bordered w-full ${errors.emailId ? 'input-error' : ''}`} 
+                placeholder="you@example.com"
+                autoComplete="email"
+                className={`h-12 w-full rounded-xl border bg-[#1a1a1a] px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ffa116] ${errors.emailId ? 'border-red-400' : 'border-white/10'}`}
                 {...register('emailId')}
               />
               {errors.emailId && (
@@ -61,20 +59,21 @@ function Login() {
               )}
             </div>
 
-            <div className="form-control mt-4">
-              <label className="label">
-                <span className="label-text">Password</span>
+            <div className="form-control">
+              <label className="mb-2 block text-sm font-medium text-zinc-200">
+                Password
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  className={`input input-bordered w-full pr-10 ${errors.password ? 'input-error' : ''}`}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  className={`h-12 w-full rounded-xl border bg-[#1a1a1a] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ffa116] ${errors.password ? 'border-red-400' : 'border-white/10'}`}
                   {...register('password')}
                 />
                 <button
                   type="button"
-                  className="absolute top-1/2 right-3 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
@@ -95,32 +94,22 @@ function Login() {
               )}
             </div>
 
-            <div className="form-control mt-8 flex justify-center">
+            <div className="form-control pt-2">
               <button
                 type="submit"
-                className={`btn btn-primary ${loading ? 'loading btn-disabled' : ''}`} // Added btn-disabled for better UX with loading
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffa116] px-4 font-semibold text-[#1a1a1a] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={loading}
               >
                 {loading ? (
                   <>
-                    <span className="loading loading-spinner"></span>
-                    Logging in...
+                    <span className="loading loading-spinner loading-sm"></span>
+                    Signing in…
                   </>
-                ) : 'Login'}
+                ) : 'Sign in'}
               </button>
             </div>
           </form>
-          <div className="text-center mt-6">
-            <span className="text-sm">
-              Don't have an account?{' '} {/* Adjusted text slightly */}
-              <NavLink to="/signup" className="link link-primary">
-                Sign Up
-              </NavLink>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }
 

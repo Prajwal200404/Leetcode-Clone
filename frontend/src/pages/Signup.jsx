@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, NavLink } from 'react-router';
+import { useNavigate } from 'react-router';
 import { registerUser } from '../authSlice';
+import AuthLayout from '../components/AuthLayout';
 
 
 const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
@@ -41,27 +42,24 @@ function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-base-200"> {/* Added a light bg for contrast */}
-      <div className="card w-96 bg-base-100 shadow-xl">
-        <div className="card-body">
-          <h2 className="card-title justify-center text-3xl mb-6">Leetcode</h2> {/* Added mb-6 for spacing */}
-
+    <AuthLayout mode="signup">
           {error && (
-            <div className="alert alert-error text-sm mb-4">
+            <div role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
             {/* First Name Field */}
             <div className="form-control">
-              <label className="label">
-                <span className="label-text">First Name</span>
+              <label className="mb-2 block text-sm font-medium text-zinc-200">
+                First name
               </label>
               <input
                 type="text"
-                placeholder="John"
-                className={`input input-bordered w-full ${errors.firstName ? 'input-error' : ''}`} 
+                placeholder="Your first name"
+                autoComplete="given-name"
+                className={`h-12 w-full rounded-xl border bg-[#1a1a1a] px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ffa116] ${errors.firstName ? 'border-red-400' : 'border-white/10'}`}
                 {...register('firstName')}
               />
               {errors.firstName && (
@@ -70,14 +68,15 @@ function Signup() {
             </div>
 
             {/* Email Field */}
-            <div className="form-control mt-4">
-              <label className="label">
-                <span className="label-text">Email</span>
+            <div className="form-control">
+              <label className="mb-2 block text-sm font-medium text-zinc-200">
+                Email address
               </label>
               <input
                 type="email"
-                placeholder="john@example.com"
-                className={`input input-bordered w-full ${errors.emailId ? 'input-error' : ''}`} // Ensure w-full for consistency
+                placeholder="you@example.com"
+                autoComplete="email"
+                className={`h-12 w-full rounded-xl border bg-[#1a1a1a] px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ffa116] ${errors.emailId ? 'border-red-400' : 'border-white/10'}`}
                 {...register('emailId')}
               />
               {errors.emailId && (
@@ -86,23 +85,23 @@ function Signup() {
             </div>
 
             {/* Password Field with Toggle */}
-            <div className="form-control mt-4">
-              <label className="label">
-                <span className="label-text">Password</span>
+            <div className="form-control">
+              <label className="mb-2 block text-sm font-medium text-zinc-200">
+                Password
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  // Added pr-10 (padding-right) to make space for the button
-                  className={`input input-bordered w-full pr-10 ${errors.password ? 'input-error' : ''}`}
+                  placeholder="Create a strong password"
+                  autoComplete="new-password"
+                  className={`h-12 w-full rounded-xl border bg-[#1a1a1a] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ffa116] ${errors.password ? 'border-red-400' : 'border-white/10'}`}
                   {...register('password')}
                 />
                 <button
                   type="button"
-                  className="absolute top-1/2 right-3 transform -translate-y-1/2 text-gray-500 hover:text-gray-700" // Added transform for better centering, styling
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"} // Accessibility
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -122,29 +121,17 @@ function Signup() {
             </div>
 
             {/* Submit Button */}
-            <div className="form-control mt-8 flex justify-center"> 
+            <div className="form-control pt-2">
               <button
                 type="submit"
-                className={`btn btn-primary ${loading ? 'loading' : ''}`}
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#ffa116] px-4 font-semibold text-[#1a1a1a] transition hover:bg-[#ffb84d] disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={loading}
               >
-                {loading ? 'Signing Up...' : 'Sign Up'}
+                {loading ? 'Creating account…' : 'Create account'}
               </button>
             </div>
           </form>
-
-          {/* Login Redirect */}
-          <div className="text-center mt-6"> {/* Increased mt for spacing */}
-            <span className="text-sm">
-              Already have an account?{' '}
-              <NavLink to="/login" className="link link-primary">
-                Login
-              </NavLink>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }
 

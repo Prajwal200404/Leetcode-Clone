@@ -1,14 +1,15 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import axiosClient from './utils/axiosClient'
+import axiosClient from './utils/axiosClient';
+import { getUserErrorMessage } from './utils/errorMessage';
 
 export const registerUser = createAsyncThunk(
   'auth/register',
   async (userData, { rejectWithValue }) => {
     try {
-    const response =  await axiosClient.post('/user/register', userData);
-    return response.data.user;
+      const response = await axiosClient.post('/user/register', userData);
+      return response.data.user;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message || 'Registration failed');
+      return rejectWithValue(getUserErrorMessage(error, 'registration'));
     }
   }
 );
@@ -21,7 +22,7 @@ export const loginUser = createAsyncThunk(
       const response = await axiosClient.post('/user/login', credentials);
       return response.data.user;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message || 'Login failed');
+      return rejectWithValue(getUserErrorMessage(error, 'login'));
     }
   }
 );
@@ -34,9 +35,9 @@ export const checkAuth = createAsyncThunk(
       return data.user;
     } catch (error) {
       if (error.response?.status === 401) {
-        return rejectWithValue(null); // Special case for no session
+        return rejectWithValue(null);
       }
-      return rejectWithValue(error);
+      return rejectWithValue(getUserErrorMessage(error, 'session'));
     }
   }
 );
@@ -48,7 +49,7 @@ export const logoutUser = createAsyncThunk(
       await axiosClient.post('/user/logout');
       return null;
     } catch (error) {
-      return rejectWithValue(error);
+      return rejectWithValue(getUserErrorMessage(error, 'logout'));
     }
   }
 );
@@ -111,7 +112,7 @@ const authSlice = createSlice({
       })
       .addCase(checkAuth.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || 'Something went wrong';
+        state.error = action.payload;
         state.isAuthenticated = false;
         state.user = null;
       })

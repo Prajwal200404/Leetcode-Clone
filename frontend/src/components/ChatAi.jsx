@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import axiosClient from "../utils/axiosClient";
 import { Send } from 'lucide-react';
+import { getUserErrorMessage } from '../utils/errorMessage';
 
 function ChatAi({problem}) {
     const [messages, setMessages] = useState([
@@ -40,7 +41,7 @@ function ChatAi({problem}) {
             console.error("API Error:", error);
             setMessages(prev => [...prev, { 
                 role: 'model', 
-                parts:[{text: "Error from AI Chatbot"}]
+                parts:[{text: getUserErrorMessage(error, 'default')}]
             }]);
         }
     };

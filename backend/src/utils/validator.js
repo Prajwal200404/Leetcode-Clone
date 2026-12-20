@@ -15,7 +15,7 @@ const validate = (data)=>{
         throw new Error("Invalid Email");
 
     if(!validator.isStrongPassword(data.password))
-        throw new Error("Week Password");
+        throw new Error("Choose a stronger password with at least 8 characters, including uppercase and lowercase letters, a number, and a symbol.");
 }
 
 module.exports = validate;

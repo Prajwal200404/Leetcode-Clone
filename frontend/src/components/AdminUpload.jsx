@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import axiosClient from '../utils/axiosClient'
+import { getUserErrorMessage } from '../utils/errorMessage';
 
 function AdminUpload(){
     
@@ -35,7 +36,7 @@ function AdminUpload(){
         try {
           // Step 1: Get upload signature from backend
           const signatureResponse = await axiosClient.get(`/video/create/${problemId}`);
-          const { signature, timestamp, public_id, api_key, cloud_name, upload_url } = signatureResponse.data;
+          const { signature, timestamp, public_id, api_key, upload_url } = signatureResponse.data;
     
           // Step 2: Create FormData for Cloudinary upload
           const formData = new FormData();
@@ -73,7 +74,7 @@ function AdminUpload(){
           console.error('Upload error:', err);
           setError('root', {
             type: 'manual',
-            message: err.response?.data?.message || 'Upload failed. Please try again.'
+            message: getUserErrorMessage(err, 'upload')
           });
         } finally {
           setUploading(false);

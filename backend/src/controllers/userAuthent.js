@@ -34,7 +34,24 @@ const register = async (req,res)=>{
     })
     }
     catch(err){
-        res.status(400).json({message: err.message});
+        const error = err && typeof err === "object" ? err : {message: String(err)};
+        if (error.code === 11000) {
+            return res.status(409).json({message: "We couldn’t complete that request. Please try again."});
+        }
+        if (error.name === "ValidationError") {
+            return res.status(400).json({message: "Please check that all required fields are filled in correctly."});
+        }
+        if (["Some Field Missing", "Invalid Email"].includes(error.message) || (typeof error.message === "string" && error.message.startsWith("Choose a stronger password"))) {
+            return res.status(400).json({
+                message: error.message === "Some Field Missing"
+                    ? "Please complete all required fields."
+                    : error.message === "Invalid Email"
+                        ? "Enter a valid email address."
+                        : error.message
+            });
+        }
+        console.error("Registration failed:", error);
+        res.status(500).json({message: "We couldn’t create your account. Please try again."});
     }
 }
 
@@ -74,7 +91,12 @@ const login = async (req,res)=>{
         })
     }
     catch(err){
-        res.status(401).json({message: err.message});
+        const error = err && typeof err === "object" ? err : {message: String(err)};
+        if (error.message === "Invalid Credentials") {
+            return res.status(401).json({message: error.message});
+        }
+        console.error("Login failed:", error);
+        res.status(500).json({message: "We couldn’t sign you in. Please try again."});
     }
 }
 
@@ -95,7 +117,9 @@ const logout = async(req,res)=>{
 
     }
     catch(err){
-       res.status(503).send("Error: "+err);
+       const error = err && typeof err === "object" ? err : {message: String(err)};
+       console.error("Logout failed:", error);
+       res.status(503).json({message: "We couldn’t sign you out. Please try again."});
     }
 }
 
@@ -115,7 +139,18 @@ const adminRegister = async(req,res)=>{
      res.status(201).send("User Registered Successfully");
     }
     catch(err){
-        res.status(400).send("Error: "+err);
+        const error = err && typeof err === "object" ? err : {message: String(err)};
+        if (error.code === 11000) {
+            return res.status(409).json({message: "We couldn’t complete that request. Please try again."});
+        }
+        if (error.name === "ValidationError") {
+            return res.status(400).json({message: "Please check that all required fields are filled in correctly."});
+        }
+        if (["Some Field Missing", "Invalid Email"].includes(error.message) || (typeof error.message === "string" && error.message.startsWith("Choose a stronger password"))) {
+            return res.status(400).json({message: error.message});
+        }
+        console.error("Admin registration failed:", error);
+        res.status(500).json({message: "We couldn’t create the account. Please try again."});
     }
 }
 

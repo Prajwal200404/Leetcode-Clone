@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import axiosClient from '../utils/axiosClient';
 import { useNavigate } from 'react-router';
+import { getUserErrorMessage } from '../utils/errorMessage';
 
 // Zod schema matching the problem schema
 const problemSchema = z.object({
@@ -84,7 +85,7 @@ function AdminPanel() {
       alert('Problem created successfully!');
       navigate('/');
     } catch (error) {
-      alert(`Error: ${error.response?.data?.message || error.message}`);
+      alert(getUserErrorMessage(error, 'default'));
     }
   };
 
