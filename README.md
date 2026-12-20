@@ -43,6 +43,12 @@ Browser (React / Vite)
 ```
 
 The frontend is in `frontend/`; the API and integrations are in `backend/`.
+## Screenshot
+<img width="1912" height="1033" alt="Screenshot 2026-12-20 103758" src="https://github.com/user-attachments/assets/9bf18de4-972c-4640-9cab-4171ec2ab49a" />
+<img width="1886" height="1021" alt="Screenshot 2026-12-20 093246" src="https://github.com/user-attachments/assets/766cb03a-fae1-4e6c-804d-153220233df2" />
+<img width="1905" height="1031" alt="Screenshot 2026-12-20 093112" src="https://github.com/user-attachments/assets/36abec83-370e-4d1e-9445-fb1f5ab94ebf" />
+<img width="1917" height="1027" alt="Screenshot 2026-12-20 103503" src="https://github.com/user-attachments/assets/ffd45c7c-4fc6-4cda-960e-808a5ffa67b2" />
+
 
 ## Requirements
 
