@@ -233,12 +233,9 @@ const submittedProblem = async(req,res)=>{
     const userId = req.result._id;
     const problemId = req.params.pid;
 
-   const ans = await Submission.find({userId,problemId});
-  
-  if(ans.length==0)
-    res.status(200).send("No Submission is persent");
-
-  res.status(200).send(ans);
+   const submissions = await Submission.find({userId,problemId}).sort({createdAt: -1, _id: -1});
+    res.set("Cache-Control", "no-store");
+   res.status(200).json(submissions);
 
   }
   catch(err){

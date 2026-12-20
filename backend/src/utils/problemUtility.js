@@ -33,25 +33,14 @@ const options = {
   }
 };
 
-async function fetchData() {
-	try {
-		const response = await axios.request(options);
-		return response.data;
-	} catch (error) {
-		console.error(error);
-	}
+  const response = await axios.request(options);
+  if (!Array.isArray(response.data)) {
+    throw new Error('Code evaluation service returned an invalid response');
+  }
+  return response.data;
 }
 
- return await fetchData();
-
-}
-
-
-const waiting = async(timer)=>{
-  setTimeout(()=>{
-    return 1;
-  },timer);
-}
+const waiting = (timer) => new Promise((resolve) => setTimeout(resolve, timer));
 
 
 const submitToken = async(resultToken)=>{
@@ -70,31 +59,21 @@ const options = {
   }
 };
 
-async function fetchData() {
-	try {
-		const response = await axios.request(options);
-		return response.data;
-	} catch (error) {
-		console.error(error);
-	}
-}
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const response = await axios.request(options);
+    const submissions = response.data?.submissions;
+    if (!Array.isArray(submissions)) {
+      throw new Error('Code evaluation service returned an invalid response');
+    }
 
+    if (submissions.every((submission) => submission.status_id > 2)) {
+      return submissions;
+    }
 
- while(true){
+    await waiting(1000);
+  }
 
- const result =  await fetchData();
-
-  const IsResultObtained =  result.submissions.every((r)=>r.status_id>2);
-
-  if(IsResultObtained)
-    return result.submissions;
-
-  
-  await waiting(1000);
-}
-
-
-
+  throw new Error('Code evaluation timed out');
 }
 
 

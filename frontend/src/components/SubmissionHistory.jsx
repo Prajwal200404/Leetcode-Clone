@@ -1,19 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axiosClient from '../utils/axiosClient';
 import { getUserErrorMessage } from '../utils/errorMessage';
+import { sortSubmissionsNewestFirst } from '../utils/submissionSort';
 
 const SubmissionHistory = ({ problemId }) => {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const historyViewportRef = useRef(null);
 
   useEffect(() => {
     const fetchSubmissions = async () => {
       try {
         setLoading(true);
         const response = await axiosClient.get(`/problem/submittedProblem/${problemId}`);
-        setSubmissions(response.data);
+        if (!Array.isArray(response.data)) {
+          throw new Error('Invalid submission history response');
+        }
+        setSubmissions(sortSubmissionsNewestFirst(response.data));
         setError(null);
       } catch (err) {
         setError(getUserErrorMessage(err, 'default'));
@@ -26,6 +31,13 @@ const SubmissionHistory = ({ problemId }) => {
     fetchSubmissions();
   }, [problemId]);
 
+  useEffect(() => {
+    if (!loading && historyViewportRef.current) {
+      historyViewportRef.current.scrollTop = 0;
+      historyViewportRef.current.scrollLeft = 0;
+    }
+  }, [loading, submissions]);
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'accepted': return 'badge-success';
@@ -34,6 +46,16 @@ const SubmissionHistory = ({ problemId }) => {
       case 'pending': return 'badge-info';
       default: return 'badge-neutral';
     }
+  };
+
+  const getDisplayStatus = (submission) => {
+    if (
+      submission.status === 'error'
+      && submission.errorMessage !== 'We couldn’t evaluate your solution. Please try again.'
+    ) {
+      return 'wrong';
+    }
+    return submission.status;
   };
 
   const formatMemory = (memory) => {
@@ -81,9 +103,9 @@ const SubmissionHistory = ({ problemId }) => {
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="table table-zebra w-full">
-              <thead>
+          <div ref={historyViewportRef} className="max-h-[28rem] overflow-auto overscroll-contain rounded-lg border border-base-300">
+            <table className="table min-w-[900px] w-full">
+              <thead className="sticky top-0 z-10 bg-base-200">
                 <tr>
                   <th>#</th>
                   <th>Language</th>
@@ -96,13 +118,15 @@ const SubmissionHistory = ({ problemId }) => {
                 </tr>
               </thead>
               <tbody>
-                {submissions.map((sub, index) => (
+                {submissions.map((sub, index) => {
+                  const displayStatus = getDisplayStatus(sub);
+                  return (
                   <tr key={sub._id}>
                     <td>{index + 1}</td>
                     <td className="font-mono">{sub.language}</td>
-                    <td>
-                      <span className={`badge ${getStatusColor(sub.status)}`}>
-                        {sub.status.charAt(0).toUpperCase() + sub.status.slice(1)}
+                    <td className="whitespace-nowrap">
+                      <span className={`badge min-w-28 justify-center whitespace-nowrap px-2 ${getStatusColor(displayStatus)}`}>
+                        {displayStatus === 'wrong' ? 'Not accepted' : displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1)}
                       </span>
                     </td>
                     
@@ -119,7 +143,8 @@ const SubmissionHistory = ({ problemId }) => {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

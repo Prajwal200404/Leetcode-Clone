@@ -7,6 +7,7 @@ import SubmissionHistory from "../components/SubmissionHistory"
 import ChatAi from '../components/ChatAi';
 import Editorial from '../components/Editorial';
 import { getUserErrorMessage } from '../utils/errorMessage';
+import { sortSubmissionsNewestFirst } from '../utils/submissionSort';
 
 const langMap = {
         cpp: 'C++',
@@ -24,10 +25,12 @@ const ProblemPage = () => {
   const [submitResult, setSubmitResult] = useState(null);
   const [problemError, setProblemError] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [activeLeftTab, setActiveLeftTab] = useState('description');
   const [activeRightTab, setActiveRightTab] = useState('code');
   const editorRef = useRef(null);
   const { problemId } = useParams();
+  const draftKey = `problem-draft:${problemId}:${selectedLanguage}`;
 
  useEffect(() => {
     const fetchProblem = async () => {
@@ -51,16 +54,47 @@ const ProblemPage = () => {
     fetchProblem();
   }, [problemId]);
 
+  useEffect(() => {
+    const fetchLatestSubmission = async () => {
+      try {
+        const { data } = await axiosClient.get(`/problem/submittedProblem/${problemId}`);
+        if (!Array.isArray(data) || data.length === 0) return;
+
+        const latestSubmission = sortSubmissionsNewestFirst(data)[0];
+        const isEvaluationFailure = latestSubmission.status === 'error'
+          && latestSubmission.errorMessage === 'We couldn’t evaluate your solution. Please try again.';
+        setSubmitResult({
+          accepted: latestSubmission.status === 'accepted',
+          pending: latestSubmission.status === 'pending',
+          status: latestSubmission.status === 'error' && !isEvaluationFailure ? 'wrong' : latestSubmission.status,
+          passedTestCases: latestSubmission.testCasesPassed,
+          totalTestCases: latestSubmission.testCasesTotal,
+          runtime: latestSubmission.runtime,
+          memory: latestSubmission.memory,
+          errorMessage: latestSubmission.errorMessage,
+          submissionId: latestSubmission._id
+        });
+      } catch (error) {
+        console.error('Error fetching latest submission:', error);
+      }
+    };
+
+    fetchLatestSubmission();
+  }, [problemId]);
+
   // Update code when language changes
   useEffect(() => {
     if (problem) {
       const startCode = problem.startCode.find(sc => sc.language === langMap[selectedLanguage]);
-      if (startCode) setCode(startCode.initialCode);
+      const savedCode = window.localStorage.getItem(draftKey);
+      setCode(savedCode ?? startCode?.initialCode ?? '');
     }
-  }, [selectedLanguage, problem]);
+  }, [draftKey, selectedLanguage, problem]);
 
   const handleEditorChange = (value) => {
-    setCode(value || '');
+    const updatedCode = value || '';
+    setCode(updatedCode);
+    window.localStorage.setItem(draftKey, updatedCode);
   };
 
   const handleEditorDidMount = (editor) => {
@@ -109,13 +143,30 @@ const ProblemPage = () => {
       });
 
        setSubmitResult(response.data);
+       setHistoryRefreshKey((key) => key + 1);
        setLoading(false);
        setActiveRightTab('result');
       
     } catch (error) {
       console.error('Error submitting code:', error);
-      setSubmitError(getUserErrorMessage(error, 'submit'));
-      setSubmitResult(null);
+      const savedSubmissionId = error.response?.data?.submissionId;
+      if (savedSubmissionId) {
+        setSubmitResult({
+          accepted: false,
+          status: 'error',
+          passedTestCases: 0,
+          totalTestCases: 0,
+          runtime: 0,
+          memory: 0,
+          submissionId: savedSubmissionId,
+          errorMessage: getUserErrorMessage(error, 'submit')
+        });
+        setHistoryRefreshKey((key) => key + 1);
+        setSubmitError(null);
+      } else {
+        setSubmitError(getUserErrorMessage(error, 'submit'));
+        setSubmitResult(null);
+      }
       setLoading(false);
       setActiveRightTab('result');
     }
@@ -273,7 +324,7 @@ const ProblemPage = () => {
                 <div>
                   <h2 className="text-xl font-bold mb-4">My Submissions</h2>
                   <div className="text-gray-500">
-                    <SubmissionHistory problemId={problemId} />
+                            <SubmissionHistory key={`${problemId}-${historyRefreshKey}`} problemId={problemId} />
                   </div>
                 </div>
               )}
@@ -489,18 +540,24 @@ const ProblemPage = () => {
               </div>
               {submitResult ? (
                 <div>
-                  <div className={`mb-4 flex items-start gap-3 rounded-xl border p-4 ${submitResult.accepted ? 'border-emerald-400/20 bg-emerald-400/[0.07]' : 'border-rose-400/20 bg-rose-400/[0.07]'}`}>
+                  <div className={`mb-4 flex items-start gap-3 rounded-xl border p-4 ${submitResult.pending ? 'border-sky-400/20 bg-sky-400/[0.07]' : submitResult.accepted ? 'border-emerald-400/20 bg-emerald-400/[0.07]' : 'border-rose-400/20 bg-rose-400/[0.07]'}`}>
                     {submitResult.accepted
                       ? <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-400" size={22} />
-                      : <CircleX className="mt-0.5 shrink-0 text-rose-400" size={22} />}
+                      : submitResult.pending
+                        ? <Activity className="mt-0.5 shrink-0 text-sky-400" size={22} />
+                        : <CircleX className="mt-0.5 shrink-0 text-rose-400" size={22} />}
                     <div>
-                      <h4 className={`text-lg font-semibold ${submitResult.accepted ? 'text-emerald-300' : 'text-rose-300'}`}>
-                        {submitResult.accepted ? 'Accepted' : 'Not accepted'}
+                      <h4 className={`text-lg font-semibold ${submitResult.pending ? 'text-sky-300' : submitResult.accepted ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {submitResult.pending ? 'Evaluation in progress' : submitResult.accepted ? 'Accepted' : submitResult.status === 'error' ? 'Evaluation unavailable' : 'Not accepted'}
                       </h4>
                       <p className="mt-1 text-sm leading-5 text-zinc-400">
-                        {submitResult.accepted
-                          ? 'Your solution passed all hidden test cases.'
-                          : 'Your solution did not pass all test cases. Review it and try again.'}
+                        {submitResult.pending
+                          ? 'Your submission is still being evaluated.'
+                          : submitResult.accepted
+                            ? 'Your solution passed all hidden test cases.'
+                            : submitResult.status === 'error'
+                              ? getUserErrorMessage(submitResult.errorMessage, 'submit')
+                              : 'Your solution did not pass all test cases. Review it and try again.'}
                       </p>
                     </div>
                   </div>
@@ -540,6 +597,12 @@ const ProblemPage = () => {
                   </div>
                 )
               )}
+              <div className="mt-8 border-t border-white/10 pt-5">
+                <SubmissionHistory
+                  key={`${problemId}-${historyRefreshKey}-result`}
+                  problemId={problemId}
+                />
+              </div>
             </div>
           )}
         </div>

@@ -11,9 +11,13 @@ This is an educational project and is not affiliated with LeetCode.
 - Browse coding problems and filter by difficulty, topic, and solved status.
 - Monaco-based editor with JavaScript, Java, and C++ starter code.
 - Run example test cases and submit solutions against hidden test cases through Judge0.
-- View previous submissions and their results.
+- View every saved submission attempt, including its verdict, runtime, memory, test-case count, timestamp, and submitted code.
+- Restore the latest submission result and browse submission history after refreshing a problem.
+- Keep separate editor drafts for each problem and programming language in the current browser.
 - Ask problem-related questions using the AI chat feature.
 - Admin tools to create and manage problems and upload solution videos.
+
+Submission history is stored in MongoDB for the signed-in user and problem. Editor drafts use browser local storage, so they persist only in that browser and are not shared across devices or browsers.
 
 ## Technologies
 
@@ -101,7 +105,7 @@ cd frontend
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal (normally `http://localhost:5173`). The frontend API client currently targets `http://localhost:3000`; update `frontend/src/utils/axiosClient.js` if your API runs elsewhere.
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`). The frontend API client currently targets `http://localhost:3000`, and the API allows the frontend origin `http://localhost:5173`. If you use different ports or hosts, update the API base URL in `frontend/src/utils/axiosClient.js` and the allowed CORS origin in `backend/src/index.js`.
 
 ## Short demo
 

@@ -1,6 +1,5 @@
 const Problem = require("../models/problem");
 const Submission = require("../models/submission");
-const User = require("../models/user");
 const {getLanguageById,submitBatch,submitToken} = require("../utils/problemUtility");
 
 const submitCode = async (req,res)=>{
@@ -19,10 +18,11 @@ const submitCode = async (req,res)=>{
       if(language==='cpp')
         language='c++'
       
-      console.log(language);
-      
     //    Fetch the problem from database
        const problem =  await Problem.findById(problemId);
+      if (!problem) {
+       return res.status(404).json({message: "This problem is no longer available."});
+      }
     
     const submittedResult = await Submission.create({
           userId,
@@ -34,7 +34,11 @@ const submitCode = async (req,res)=>{
      })
 
     
+    try {
     const languageId = getLanguageById(language);
+    if (!languageId) {
+      throw new Error("Unsupported programming language");
+    }
    
     const submissions = problem.hiddenTestCases.map((testcase)=>({
         source_code:code,
@@ -46,9 +50,15 @@ const submitCode = async (req,res)=>{
     
     const submitResult = await submitBatch(submissions);
     
+    if (!Array.isArray(submitResult) || submitResult.some((value) => !value?.token)) {
+      throw new Error("Code evaluation could not be started");
+    }
     const resultToken = submitResult.map((value)=> value.token);
 
     const testResult = await submitToken(resultToken);
+    if (!Array.isArray(testResult)) {
+      throw new Error("Code evaluation returned an invalid result");
+    }
     
 
     let testCasesPassed = 0;
@@ -64,14 +74,7 @@ const submitCode = async (req,res)=>{
            runtime = runtime+parseFloat(test.time)
            memory = Math.max(memory,test.memory);
         }else{
-          if(test.status_id==4){
-            status = 'error'
-            errorMessage = test.stderr
-          }
-          else{
-            status = 'wrong'
-            errorMessage = test.stderr
-          }
+          status = 'wrong'
         }
     }
 
@@ -85,7 +88,7 @@ const submitCode = async (req,res)=>{
     await submittedResult.save();
 
 
-    if(!req.result.problemSolved.includes(problemId)){
+    if(status === 'accepted' && !req.result.problemSolved.includes(problemId)){
       req.result.problemSolved.push(problemId);
       await req.result.save();
     }
@@ -93,15 +96,28 @@ const submitCode = async (req,res)=>{
     const accepted = (status == 'accepted')
     res.status(201).json({
       accepted,
+      status,
       totalTestCases: submittedResult.testCasesTotal,
       passedTestCases: testCasesPassed,
       runtime,
-      memory
+      memory,
+      submissionId: submittedResult._id
     });
+    } catch (evaluationError) {
+      console.error("Submission evaluation failed:", evaluationError);
+      submittedResult.status = 'error';
+      submittedResult.errorMessage = "We couldn’t evaluate your solution. Please try again.";
+      await submittedResult.save();
+      return res.status(503).json({
+        message: "We couldn’t evaluate your solution. Please try again.",
+        submissionId: submittedResult._id
+      });
+    }
        
     }
     catch(err){
-      res.status(500).send("Internal Server Error "+ err);
+      console.error("Could not save submission:", err);
+      res.status(500).json({message: "We couldn’t save your submission. Please try again."});
     }
 }
 
